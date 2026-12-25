@@ -1,4 +1,6 @@
 # FinTrust
+**Live site:** https://codersahel.github.io/Fintrust-Website/
+
 A decentralized finance (DeFi) platform designed to support small businesses by facilitating small loan requests and lending opportunities. Our solution leverages the Flow blockchain to ensure secure and efficient transactions.
 
 ![FinTrust](https://raw.githubusercontent.com/CoderSahel/Fintrust-Website/master/public/Introductionas.png)
@@ -10,44 +12,37 @@ This project was done in a hackathon: Hack4Bengal 2.0
 2. Alok Paul alokpaul5584@gmail.com
 3. Snahanku Karar ayankarar67131@gmail.com
 
+## How it works
+1. **Log in** with a Flow wallet.
+2. **Borrow:** ask for an amount of FLOW and say what it is for.
+3. **Lend:** pick a request and pay it. The money goes straight to the borrower's wallet.
+4. **Repay:** the borrower sees the funded loan on the Lend page and pays the lender back.
 
-## Getting Started with Create React App
+Payments run on Flow's test network, where FLOW has no value. Get some for a test wallet from the [Flow faucet](https://faucet.flow.com/fund-account).
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+## Run it
+Needs Node.js 22 or later.
 
-## Available Scripts
+```bash
+npm install
+npm start
+```
 
-In the project directory, you can run:
+`npm test` runs the tests and `npm run build` makes the site in `build/`.
 
-### `npm start`
+## Database
+Loan requests are stored in Firebase Firestore. To set it up:
+1. In the [Firebase console](https://console.firebase.google.com/), open the project, then **Firestore Database** and **Rules**.
+2. Paste in [firestore.rules](firestore.rules) and publish.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+To use your own Firebase project, set `VITE_FIREBASE_CONFIG` to its web app settings as JSON when building.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+The rules check the form of each entry and stop anyone from editing or deleting a request. They can't check that a payment really happened: each entry keeps its Flow payment ID, so it can be looked up on the blockchain.
 
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Where things are
+| File | What it does |
+|---|---|
+| `src/flow.js` | Wallet login and payments |
+| `src/loans.js` | Reads and saves loan requests |
+| `src/rules.js` | Checks amounts and decides who can lend or repay |
+| `src/screens/` | The Home, Borrow and Lend pages |

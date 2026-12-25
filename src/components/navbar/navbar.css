@@ -40,11 +40,26 @@
 
 }
 
-.home_nav_container button {    
+.home_nav_container .btn {    
   width: 6rem;
   height: 2rem;
   flex-shrink: 0;
   border-radius: 1.6875rem;
   background: rgba(43, 42, 41, 1);
   color: var(--color-white);
+}
+
+.home_nav_right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+@media (max-width: 1100px) {
+    .home_nav_container {
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 2rem 2rem 0;
+        flex-wrap: wrap;
+    }
 }

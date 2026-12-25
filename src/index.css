@@ -1,9 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Aleo:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 
-@import url('https://fonts.googleapis.com/css2?family=Aleo:wght@300;400;500;600;700&display=swap');
+
 
 
 * {
@@ -29,7 +31,7 @@
 }
 
 body {
-  /* background: black; */
+  background: white;
 }
 
 .btn {
@@ -40,6 +42,13 @@ body {
   background: rgba(43, 42, 41, 1);
   color: var(--color-white);
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn:disabled {
+  opacity: 0.6;
 }
 
 .btn:hover {

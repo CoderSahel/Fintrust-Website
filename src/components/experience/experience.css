@@ -28,3 +28,13 @@
     background: url(../../assets/fintrust4.png) no-repeat center center;
     background-size: cover;
 }
+@media (max-width: 850px) {
+    .home_experience_container h2 {
+        text-align: center;
+    }
+
+    .home_experience_banner {
+        width: 94vw;
+        height: 34vw;
+    }
+}

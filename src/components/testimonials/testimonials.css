@@ -36,3 +36,17 @@
     font-family: 'Aleo';
     font-weight: bold;
 }
+
+@media (max-width: 1100px) {
+    .home_testimonials_heading {
+        text-align: center;
+        padding: 0 1rem;
+    }
+
+    .home_testimonials_cards {
+        grid-template-columns: repeat(auto-fit, 15rem);
+        justify-content: center;
+        width: 100%;
+        grid-row-gap: 1.4rem;
+    }
+}

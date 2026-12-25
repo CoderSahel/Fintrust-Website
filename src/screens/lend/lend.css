@@ -26,3 +26,20 @@
     grid-column-gap: 1rem;
     grid-row-gap: 1rem;
 }
+.land_card {
+    height: auto;
+    min-height: 13rem;
+    overflow-wrap: anywhere;
+}
+
+.lend_message {
+    margin-top: 2rem;
+    text-align: center;
+}
+
+@media (max-width: 1100px) {
+    .lend_cards {
+        grid-template-columns: repeat(auto-fit, 16rem);
+        justify-content: center;
+    }
+}

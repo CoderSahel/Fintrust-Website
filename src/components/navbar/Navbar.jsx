@@ -1,38 +1,24 @@
-import React from 'react'
 import './navbar.css'
-
-import * as fcl from '@onflow/fcl'
-import { useAuth } from '../../context/AppContext'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AppContext'
 
-fcl.config()
- .put("app.detail.title", "Finterest")
- .put("accessNode.api", "https://rest-testnet.onflow.org")
- .put("discovery.wallet", "https://fcl-discovery.onflow.org/testnet/authn")
-
-const Navbar = ({user, logIn, borrowpage, landpage}) => {
-  
-  const { 
-    authUser, setAuthUser,
-    isLoggedin, setIsLoggedin } = useAuth()
+const Navbar = () => {
+  const { address, logIn, logOut } = useAuth()
 
   return (
     <nav className='home_nav_container'>
-      <div className="home_nav_left">
+      <Link to='/' className="home_nav_left">
         <div className="home_nav_logo"></div>
         <h2 className="home_nav_heading">Fintrust</h2>
-      </div>
+      </Link>
       <div className="home_nav_right">
-        {
-          isLoggedin 
-          ? borrowpage == true || landpage == true ? "" : 
-          <>
-          <Link to='/lend'> <button className='btn' onClick={logIn} > LEND  </button> </Link>
-          <Link to='/borrow'> <button className='btn' onClick={logIn} > BORROW  </button> </Link>
+        {address
+          ? <>
+            <Link to='/lend' className='btn'>LEND</Link>
+            <Link to='/borrow' className='btn'>BORROW</Link>
+            <button className='btn' onClick={logOut} title={address}>LOG OUT</button>
           </>
-          :  <button className='btn' onClick={logIn} user={user}>LOG IN</button> 
-        }
-        
+          : <button className='btn' onClick={logIn}>LOG IN</button>}
       </div>
     </nav>
   )

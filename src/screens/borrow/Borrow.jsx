@@ -1,61 +1,57 @@
-import React, { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-hot-toast'
 import './borrow.css'
 import Navbar from '../../components/navbar/Navbar'
 import { useAuth } from '../../context/AppContext'
-import { database } from '../../firebase/firebase.js'
-import { useNavigate } from 'react-router-dom'
+import { addLoan } from '../../loans'
+import { newLoan } from '../../rules'
 
 const Borrow = () => {
   const navigate = useNavigate()
+  const { address, logIn } = useAuth()
+  const [amount, setAmount] = useState('')
+  const [reason, setReason] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  const {
-    authUser, setAuthUser,
-    isLoggedin, setIsLoggedin } = useAuth()
-
-  const [user, setUser] = useState({
-    amount: '', wallet_address: '', reason: '', repay: false, lender: ''
-  })
-
-  const createUserInDB = async(user) => {
-    // let res = await database.user.add({name, age});
-    let res = await database.user.doc().set(user);
-    console.log(res);
-  }
-
-  const handleSave =  ()=>{
-    user.wallet_address =  JSON.parse(localStorage.getItem('user-wa') || "");
-    // const oldData = JSON.parse(localStorage.getItem('fintech-app') || '[]')
-    // localStorage.setItem('fintech-app', JSON.stringify([...oldData, user]))
-    // data.push({...user})
-    createUserInDB(user)
-    console.log(user)
-    setUser({
-      amount: '', wallet_address: '', reason: ''
-    })
-    navigate('/')
+  const handleSave = async (event) => {
+    event.preventDefault()
+    if (!address) return logIn()
+    let loan
+    try {
+      loan = newLoan({ amount, reason, address })
+    } catch (error) {
+      return toast.error(error.message)
+    }
+    setSaving(true)
+    try {
+      await addLoan(loan)
+      toast.success('Loan request sent')
+      navigate('/lend')
+    } catch (error) {
+      console.error(error)
+      toast.error("Couldn't save the request. Please try again.")
+      setSaving(false)
+    }
   }
 
   return (
     <div className='borrow_container'>
-        <Navbar borrowpage={true} />
-        <div className="borrow_container_box">
-            <div className='borrow_container_heading' ><h5>Application for loan</h5></div>
-            <div className='borrow_box_inpbtn'>
-                <div>
-                  <input id='amount_area' type="text" placeholder='Enter the loan amount you want' 
-                    onChange={e=>setUser({...user, amount: e.target.value})}
-                    value= {user.amount}
-                  />
-                </div>
-                <div>
-                  <textarea id='reason_area' type="textarea" placeholder='Explain you need for loan' 
-                    onChange={e=>setUser({...user, reason: e.target.value })}
-                    value={user.reason}
-                  /> 
-                </div>
-                <button className='btn' onClick={handleSave} >SUBMIT</button>
-            </div>
-        </div>
+      <Navbar />
+      <div className="borrow_container_box">
+        <div className='borrow_container_heading' ><h5>Application for loan</h5></div>
+        <form className='borrow_box_inpbtn' onSubmit={handleSave}>
+          <input id='amount_area' type="text" inputMode='decimal' required
+            aria-label='Loan amount in FLOW' placeholder='Enter the loan amount you want, in FLOW'
+            onChange={(e) => setAmount(e.target.value)} value={amount}
+          />
+          <textarea id='reason_area' required maxLength={500}
+            aria-label='Reason for the loan' placeholder='Explain your need for the loan'
+            onChange={(e) => setReason(e.target.value)} value={reason}
+          />
+          <button className='btn' disabled={saving}>{address ? 'SUBMIT' : 'LOG IN'}</button>
+        </form>
+      </div>
     </div>
   )
 }
