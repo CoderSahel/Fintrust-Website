@@ -12,14 +12,14 @@ test('amounts get the form Flow needs', () => {
 
 test('a request needs a wallet and a reason', () => {
   expect(newLoan({ amount: '5', reason: ' stock ', address: ALICE }))
-    .toEqual({ amount: '5.0', wallet_address: ALICE, reason: 'stock', repay: false, lender: '' })
+    .toEqual({ amount: '5.0', wallet_address: ALICE, reason: 'stock' })
   expect(() => newLoan({ amount: '5', reason: 'x', address: null })).toThrow(/wallet/)
   expect(() => newLoan({ amount: '5', reason: ' ', address: ALICE })).toThrow(/what the loan/)
 })
 
 test('who can do what', () => {
-  const open = { wallet_address: ALICE, repay: false, lender: '' }
-  const funded = { ...open, repay: true, lender: BOB }
+  const open = { wallet_address: ALICE, lender: null, repaid: false }
+  const funded = { ...open, lender: BOB }
   expect(nextStep(open, BOB)).toBe('lend')
   expect(nextStep(open, ALICE)).toBe('waiting')
   expect(nextStep(funded, ALICE)).toBe('repay')

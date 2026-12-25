@@ -30,7 +30,7 @@ const Borrow = () => {
       navigate('/lend')
     } catch (error) {
       console.error(error)
-      toast.error("Couldn't save the request. Please try again.")
+      toast.error(error.status ? error.message : "Couldn't save the request. Please try again.")
       setSaving(false)
     }
   }

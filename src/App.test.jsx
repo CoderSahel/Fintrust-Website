@@ -15,15 +15,16 @@ vi.mock('./loans', () => ({
   addLoan: vi.fn(async () => {}),
   listLoans: vi.fn(async () => mock.loans),
   getLoan: vi.fn(async (id) => mock.loans.find((l) => l.id === id)),
-  markFunded: vi.fn(async () => {}),
-  markRepaid: vi.fn(async () => {}),
+  rememberPayment: vi.fn(),
+  recordPayment: vi.fn(async () => {}),
+  recordWaiting: vi.fn(async () => {}),
 }))
 
 import App from './App'
 import * as flow from './flow'
 import * as db from './loans'
 
-const loan = { id: 'a', amount: '5.0', reason: 'stock', wallet_address: ALICE, repay: false, lender: '' }
+const loan = { id: 'a', amount: '5.0', reason: 'stock', wallet_address: ALICE, lender: null, repaid: false }
 const open = (path) => { window.history.pushState({}, '', path); render(<App />) }
 beforeEach(() => { vi.clearAllMocks(); mock.wallet = null; mock.loans = [] })
 afterEach(cleanup)
@@ -39,15 +40,15 @@ test('a lender pays the borrower', async () => {
   mock.wallet = BOB; mock.loans = [loan]
   open('/lend')
   fireEvent.click(await screen.findByRole('button', { name: 'LEND' }))
-  await waitFor(() => expect(db.markFunded).toHaveBeenCalledWith('a', BOB, 'payment1'))
+  await waitFor(() => expect(db.recordPayment).toHaveBeenCalledWith({ id: 'a', step: 'fund', tx: 'payment1', lender: BOB }))
   expect(flow.sendFlow.mock.calls[0].slice(0, 2)).toEqual([ALICE, '5.0'])
 })
 
 test('the borrower repays the lender', async () => {
-  mock.wallet = ALICE; mock.loans = [{ ...loan, repay: true, lender: BOB }]
+  mock.wallet = ALICE; mock.loans = [{ ...loan, lender: BOB }]
   open('/lend')
   fireEvent.click(await screen.findByRole('button', { name: 'REPAY' }))
-  await waitFor(() => expect(db.markRepaid).toHaveBeenCalledWith('a', 'payment1'))
+  await waitFor(() => expect(db.recordPayment).toHaveBeenCalledWith({ id: 'a', step: 'repay', tx: 'payment1', lender: ALICE }))
   expect(flow.sendFlow.mock.calls[0].slice(0, 2)).toEqual([BOB, '5.0'])
 })
 
@@ -55,7 +56,7 @@ test('a loan someone else just funded is not paid again', async () => {
   mock.wallet = BOB; mock.loans = [loan]
   open('/lend')
   const button = await screen.findByRole('button', { name: 'LEND' })
-  mock.loans = [{ ...loan, repay: true, lender: ALICE }]
+  mock.loans = [{ ...loan, lender: ALICE }]
   fireEvent.click(button)
   await screen.findByText(/Nothing was paid/)
   expect(flow.sendFlow).not.toHaveBeenCalled()
@@ -73,5 +74,5 @@ test('a borrow request is saved with the wallet address', async () => {
   fireEvent.change(screen.getByLabelText(/amount/), { target: { value: '7' } })
   fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'stock' } })
   fireEvent.click(screen.getByText('SUBMIT'))
-  await waitFor(() => expect(db.addLoan).toHaveBeenCalledWith({ amount: '7.0', reason: 'stock', wallet_address: ALICE, repay: false, lender: '' }))
+  await waitFor(() => expect(db.addLoan).toHaveBeenCalledWith({ amount: '7.0', reason: 'stock', wallet_address: ALICE }))
 })

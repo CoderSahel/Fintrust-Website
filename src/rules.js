@@ -14,7 +14,7 @@ export function newLoan({ amount, reason, address }) {
   const why = String(reason ?? '').trim()
   if (!why) throw new Error('Explain what the loan is for')
   if (why.length > 500) throw new Error('Keep the reason under 500 characters')
-  return { amount: toAmount(amount), wallet_address: address, reason: why, repay: false, lender: '' }
+  return { amount: toAmount(amount), wallet_address: address, reason: why }
 }
 
 /** What the person with this wallet can do with a loan. */

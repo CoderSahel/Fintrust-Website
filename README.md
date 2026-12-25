@@ -31,18 +31,20 @@ npm start
 `npm test` runs the tests and `npm run build` makes the site in `build/`.
 
 ## Database
-Loan requests are stored in Firebase Firestore. To set it up:
-1. In the [Firebase console](https://console.firebase.google.com/), open the project, then **Firestore Database** and **Rules**.
-2. Paste in [firestore.rules](firestore.rules) and publish.
+Loan requests are stored in a Neon Postgres database. The website reaches it through a small API, `server/index.js`, that runs as a [Neon Function](https://neon.com/docs/compute/functions/overview).
 
-To use your own Firebase project, set `VITE_FIREBASE_CONFIG` to its web app settings as JSON when building.
+The API marks a loan as funded or repaid only after it finds the payment on the Flow blockchain and checks who paid, who received it, the amount and the time. Each payment counts once.
 
-The rules check the form of each entry and stop anyone from editing or deleting a request. They can't check that a payment really happened: each entry keeps its Flow payment ID, so it can be looked up on the blockchain.
+To set up your own:
+1. Create a Neon project and run `server/schema.sql` in it.
+2. Deploy the API: `neon functions deploy loans --src server/index.js`
+3. Put the function's address in `.env` as `VITE_API_URL`, without a slash at the end.
 
 ## Where things are
 | File | What it does |
 |---|---|
 | `src/flow.js` | Wallet login and payments |
-| `src/loans.js` | Reads and saves loan requests |
+| `src/loans.js` | Talks to the API |
+| `server/index.js` | The API: saves loans and checks payments |
 | `src/rules.js` | Checks amounts and decides who can lend or repay |
 | `src/screens/` | The Home, Borrow and Lend pages |

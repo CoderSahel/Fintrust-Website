@@ -3,7 +3,7 @@ import { toast } from 'react-hot-toast'
 import './lend.css'
 import Navbar from '../../components/navbar/Navbar'
 import { useAuth } from '../../context/AppContext'
-import { getLoan, listLoans, markFunded, markRepaid } from '../../loans'
+import { getLoan, listLoans, recordPayment, recordWaiting, rememberPayment } from '../../loans'
 import { sendFlow } from '../../flow'
 import { nextStep, toAmount } from '../../rules'
 
@@ -22,7 +22,7 @@ const Lend = () => {
       setProblem("Couldn't load the loan requests. Please try again later.")
     }
   }, [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { recordWaiting().then(load) }, [load])
 
   const pay = async (id, step) => {
     if (!address) return logIn()
@@ -33,14 +33,18 @@ const Lend = () => {
       const loan = await getLoan(id)
       if (nextStep(loan, address) !== step) throw new Error('This loan has just changed')
       const recipient = step === 'lend' ? loan.wallet_address : loan.lender
-      await sendFlow(recipient, toAmount(loan.amount), (sent) => { payment = sent })
-      await (step === 'lend' ? markFunded(id, address, payment) : markRepaid(id, payment))
+      await sendFlow(recipient, toAmount(loan.amount), (tx) => {
+        payment = { id, step: step === 'lend' ? 'fund' : 'repay', tx, lender: address }
+        rememberPayment(payment)
+      })
+      await recordPayment(payment)
       toast.success(step === 'lend' ? 'Loan sent' : 'Loan repaid')
     } catch (error) {
       console.error(error)
+      const reason = error.message?.length < 80 ? error.message : ''
       toast.error(payment
-        ? `Check payment ${payment} in your wallet before you try again.`
-        : 'Nothing was paid. ' + (error.message?.length < 80 ? error.message : ''), { duration: 10000 })
+        ? `Payment ${payment.tx} is not recorded. ${reason} Check it in your wallet before you try again.`
+        : `Nothing was paid. ${reason}`, { duration: 15000 })
     }
     setPaying(null)
     load()
@@ -62,7 +66,7 @@ const Lend = () => {
           return (
             <div className="land_card" key={loan.id}>
               <div className='land_card_address'>{`address: ${loan.wallet_address}`}</div>
-              <div>{`amount: ${loan.amount} FLOW`}</div>
+              <div>{`amount: ${Number(loan.amount)} FLOW`}</div>
               <div className='land_card_reason'>{`Reason: ${loan.reason}`}</div>
               {labels[step]
                 ? <button className='btn' disabled={paying !== null} onClick={() => pay(loan.id, step)}>

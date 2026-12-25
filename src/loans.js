@@ -1,35 +1,41 @@
-// Loan requests, kept in Firestore. The database rules are in firestore.rules.
-import { initializeApp } from 'firebase/app'
-import { addDoc, collection, doc, getDoc, getDocs, getFirestore, limit, query, updateDoc } from 'firebase/firestore/lite'
+// Loan requests, kept by the Fintrust API (server/index.js).
+const API = import.meta.env.VITE_API_URL
+const WAITING = 'fintrust-payments'
 
-// These values name the Firebase project. They are public by design.
-// Set VITE_FIREBASE_CONFIG (JSON) to use another project.
-const firebaseConfig = import.meta.env.VITE_FIREBASE_CONFIG ? JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG) : {
-  apiKey: "AIzaSyC_5MJYoGPCyxSagVcVEX3BDWrkehzSHKY",
-  authDomain: "fintrust-b003e.firebaseapp.com",
-  projectId: "fintrust-b003e",
-  storageBucket: "fintrust-b003e.appspot.com",
-  messagingSenderId: "641859289383",
-  appId: "1:641859289383:web:a3d93c5b81dad0a2de6902",
+async function call(path, body) {
+  const response = await fetch(API + path, body && {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await response.json()
+  if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status })
+  return data
 }
 
-const loans = collection(getFirestore(initializeApp(firebaseConfig)), 'user')
+export const listLoans = () => call('/loans')
+export const getLoan = (id) => call(`/loans/${id}`)
+export const addLoan = (loan) => call('/loans', loan)
 
-export const addLoan = (loan) => addDoc(loans, loan)
+const waiting = () => JSON.parse(localStorage.getItem(WAITING) || '[]')
+const keep = (payments) => localStorage.setItem(WAITING, JSON.stringify(payments))
 
-export async function listLoans() {
-  const found = await getDocs(query(loans, limit(200)))
-  return found.docs.map((entry) => ({ ...entry.data(), id: entry.id }))
+/** Remembers a payment until the API has recorded it. */
+export function rememberPayment(payment) {
+  keep([...waiting().filter(({ tx }) => tx !== payment.tx), payment])
 }
 
-export async function getLoan(id) {
-  const found = await getDoc(doc(loans, id))
-  if (!found.exists()) throw new Error('This loan request is gone')
-  return { ...found.data(), id }
+/** Records a payment. The API checks it on the blockchain first. */
+export async function recordPayment({ id, step, tx, lender }) {
+  const forget = () => keep(waiting().filter((payment) => payment.tx !== tx))
+  try {
+    await call(`/loans/${id}/${step}`, { tx, lender })
+    forget()
+  } catch (error) {
+    if (error.status >= 400 && error.status < 500) forget() // it will never be accepted
+    throw error
+  }
 }
 
-export const markFunded = (id, lender, payment) =>
-  updateDoc(doc(loans, id), { repay: true, lender, fund_tx: payment })
-
-export const markRepaid = (id, payment) =>
-  updateDoc(doc(loans, id), { repaid: true, repay_tx: payment })
+/** Tries again for payments that were made but not recorded. */
+export const recordWaiting = () => Promise.allSettled(waiting().map(recordPayment))
